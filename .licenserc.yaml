@@ -1,0 +1,30 @@
+header:
+  license:
+    spdx-id: Apache-2.0
+    copyright-owner: The food-delivery Authors
+    content: |
+      Copyright 2026 The food-delivery Authors
+      SPDX-License-Identifier: Apache-2.0
+
+  paths:
+    
+
+  paths-ignore:
+    - '.vscode'
+    - '.gradle/**'
+    - 'gradle/**'
+    - 'build/**'
+    - 'gradlew*'
+    - 'src/main/resources/**'
+    - 'src/test/resources/**'
+    - '**/*.properties'
+    - '**/*.yaml'
+    - '**/*.yml'
+    - '**/*.md'
+    - 'LICENSE'
+    - 'AUTHORS'
+    - 'NOTICE'
+    - '.git*'
+
+  comment: on-failure
+  license-location-threshold: 80

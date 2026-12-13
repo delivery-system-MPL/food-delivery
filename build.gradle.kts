@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 The food-delivery Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"
