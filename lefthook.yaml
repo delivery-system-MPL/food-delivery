@@ -1,0 +1,4 @@
+pre-commit:
+  commands:
+    license-check:
+      run: license-eye header check {staged_files}
