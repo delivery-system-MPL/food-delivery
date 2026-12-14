@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package ru.fooddelivery.error.entity;
+package ru.fooddelivery.shared.exception;
 
 import java.net.URI;
 

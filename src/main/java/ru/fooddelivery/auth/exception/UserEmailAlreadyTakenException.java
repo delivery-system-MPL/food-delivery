@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import ru.fooddelivery.error.entity.ProblemTypes;
+import ru.fooddelivery.shared.exception.ProblemTypes;
 
 public class UserEmailAlreadyTakenException extends ErrorResponseException {
 

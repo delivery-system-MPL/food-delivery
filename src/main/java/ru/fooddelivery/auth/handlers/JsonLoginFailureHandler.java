@@ -19,7 +19,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import ru.fooddelivery.error.entity.ProblemTypes;
+import ru.fooddelivery.shared.exception.ProblemTypes;
 import tools.jackson.databind.ObjectMapper;
 
 @RequiredArgsConstructor
