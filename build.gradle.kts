@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import org.gradle.process.CommandLineArgumentProvider
+
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"
@@ -18,6 +20,10 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+configurations {
+    create("mockitoAgent")
 }
 
 repositories {
@@ -43,13 +49,19 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
+    testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    add("mockitoAgent", "org.mockito:mockito-core") { isTransitive = false }
 }
 
 tasks.named<JavaCompile>("compileJava") {
     options.compilerArgs.add("-Amapstruct.defaultComponentModel=spring")
 }
 
-tasks.withType<Test> {
+tasks.named<Test>("test") {
     useJUnitPlatform()
+    include("**/*Test.class", "**/*IT.class")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        listOf("-javaagent:${configurations["mockitoAgent"].asPath}")
+    })
 }
