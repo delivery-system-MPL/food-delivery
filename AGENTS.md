@@ -40,12 +40,12 @@ App listens on `http://localhost:8080` by default.
 
 ## Architecture
 
-Feature-first packages under `ru.fooddelivery`. Each feature module owns its `controller`, `dto`, `entity`, `repository`, `service` layers. `shared` holds cross-cutting code (`entity/BaseEntity`, `exception/ProblemTypes`).
+Feature-first packages under `ru.fooddelivery`. Each feature module owns its `controller`, `dto`, `entity`, `repository`, `service` layers. `shared` holds cross-cutting code (`entity/BaseEntity`, `exception/ProblemTypes`, `exception/GlobalExceptionHandler`).
 
 | Module     | Status      | Purpose                                        |
 |------------|-------------|------------------------------------------------|
 | `auth`     | implemented | users, roles, login/logout, security config    |
-| `shared`   | implemented | BaseEntity, problem types                      |
+| `shared`   | implemented | BaseEntity, problem types, validation advice   |
 | `user`     | planned     | customer profiles                              |
 | `establishment` | planned | establishments, menu items                     |
 | `order`    | planned     | orders, order items, status transitions        |
@@ -102,11 +102,16 @@ Violating any of these breaks tooling or the course spec. An agent MUST:
 
 ## Testing
 
-- **Layout and naming (pinned)**: tests mirror the `src/main` package structure under `src/test/java` (`ru.fooddelivery.<feature>...`). Plain tests use the `Test` suffix (e.g. `OrderServiceTest`); DataJpa/repository and integration tests use the `IT` suffix (e.g. `OrderRepositoryIT`, `OrderApiIT`).
-- Unit tests for business logic (services): pure, no Spring context where possible. Spec requires ≥2.
-- Integration tests with Testcontainers (PostgreSQL) for repositories and API flows: real DB, real Flyway migrations, real HTTP via `MockMvc`/`WebTestClient`. Spec requires ≥2. Tests must assert real behavior (status codes, problem bodies, DB state), not just "method ran".
-- Cover error paths: validation failures → 400 + problem JSON, auth failures, not-found → 404, illegal status transitions → conflict.
-- Run everything with `./gradlew test` — the default test task discovers both `*Test` and `*IT` classes; CI runs the same.
+- **Layout and naming (pinned)**: tests mirror the `src/main` package structure under `src/test/java` (`ru.fooddelivery.<feature>...`). Plain unit tests use the `Test` suffix (e.g. `OrderServiceTest`); integration tests use the `IT` suffix (e.g. `OrderRepositoryIT`, `OrderApiIT`). Test methods are named `shouldX_whenY`. Every test file carries the Apache-2.0 header.
+- **Discovery and tooling (pinned)**: the `test` task in `build.gradle.kts` includes `**/*Test.class` and `**/*IT.class` and passes the Mockito `-javaagent` (required on Java 25 for the inline mock maker) — do not remove either. `src/test/resources/junit-platform.properties` sets `spring.test.constructor.autowire.mode = all`, so `@RequiredArgsConstructor` injects `MockMvc`/`ObjectMapper`/repositories into test constructors.
+- **Unit tests** (services, entities, mappers): pure JUnit + Mockito, no Spring context. Mock repositories and collaborators; use the real generated MapStruct impl (`new UserMapperImpl()`, wrapped in `@Spy` when constructor-injected via `@InjectMocks`).
+- **Controller ITs**: `@WebMvcTest(<Controller>.class)` slice with `@MockitoBean` services — no DB. `@Import` the security filter chain config and the generated `UserMapperImpl`; send mutations with the `csrf()` post-processor; compare JSON bodies with `JsonCompareMode.STRICT`; assert problem+json `$.type` URNs from `ProblemTypes`.
+- **Repository ITs**: extend the abstract `shared/test/BaseJpaTest` (`@DataJpaTest` + `@Import(TestcontainersConfig)` + `@AutoConfigureTestDatabase(replace = NONE)`); inject `TestEntityManager` and the repository. Flyway migrations run automatically on the container.
+- **Full-flow ITs**: `@SpringBootTest` + `@AutoConfigureMockMvc` + `@Import(TestcontainersConfig.class)`. Do not mark them `@Transactional` (the DB is per-context) — isolate data with UUID-suffixed emails/values.
+- **Testcontainers (pinned)**: one `@ServiceConnection` bean in `shared/config/TestcontainersConfig`; image defaults to `postgres:18-trixie`, overridable via the `POSTGRES_IMAGE` env var. No `@Container` needed.
+- **CSRF cookie pitfall (pinned)**: the `csrf()` MockMvc post-processor reflectively replaces the shared `CsrfFilter`'s `tokenRepository` for the whole Spring context — after any `.with(csrf())` request, no `XSRF-TOKEN` cookie is ever issued again. Tests asserting cookie issuance must live in their own `@SpringBootTest` class with a distinct `properties = "..."` marker to force a fresh context (see `SecurityXsrfCookieIT`).
+- Tests must assert real behavior (status codes, problem bodies, DB state), not just "method ran". Cover error paths: validation failures → 400 + problem JSON, auth failures → 401, not-found → 404, illegal status transitions → conflict.
+- Spec requires ≥2 unit + ≥2 integration tests. Run everything with `./gradlew test`; CI runs the same.
 
 ## Planned per spec
 
@@ -135,12 +140,12 @@ Agreed structural decisions for components not yet built. Do not implement these
 | Requirement | Status |
 |---|---|
 | REST API, CRUD, ≥5 methods, validation, error handling | in progress (auth only) |
-| PostgreSQL: ≥3 related tables, FKs, constraints, indexes | done (V1) |
+| PostgreSQL: ≥3 related tables, FKs, constraints, indexes | done (V1, V2) |
 | Migrations mechanism | done (Flyway) |
 | Kafka producer/consumer/topic | planned |
 | ClickHouse: table, ≥3 analytic queries, mart | planned |
 | ETL in Airflow | planned |
 | Docker Compose full stack | partial (postgres) |
-| Tests: ≥2 unit + ≥2 integration | partial (context-load only) |
+| Tests: ≥2 unit + ≥2 integration | done (auth: 4 unit + 4 IT classes) |
 | CI/CD pipeline | partial (license check) |
 | README with run instructions | partial |
