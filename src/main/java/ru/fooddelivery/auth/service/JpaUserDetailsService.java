@@ -10,6 +10,7 @@ import java.util.Locale;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import ru.fooddelivery.auth.entity.SecurityUser;
@@ -24,6 +25,7 @@ public class JpaUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public SecurityUser loadUserByUsername(String email) throws UsernameNotFoundException {
         return userRepository
                 .findByEmail(email.toLowerCase(Locale.ROOT))
