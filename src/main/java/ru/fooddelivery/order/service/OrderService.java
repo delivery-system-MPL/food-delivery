@@ -8,6 +8,7 @@ package ru.fooddelivery.order.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.fooddelivery.auth.entity.SecurityUser;
@@ -17,15 +18,13 @@ import ru.fooddelivery.establishment.entity.MenuItem;
 import ru.fooddelivery.establishment.repository.MenuItemRepository;
 import ru.fooddelivery.establishment.service.EstablishmentAccess;
 import ru.fooddelivery.establishment.service.EstablishmentService;
-import ru.fooddelivery.order.dto.CreateOrderRequest;
-import ru.fooddelivery.order.dto.OrderHistoryResponse;
-import ru.fooddelivery.order.dto.OrderResponse;
-import ru.fooddelivery.order.dto.OrderSummaryResponse;
+import ru.fooddelivery.order.dto.*;
 import ru.fooddelivery.order.entity.Order;
 import ru.fooddelivery.order.entity.OrderStatusHistory;
 import ru.fooddelivery.order.mapper.OrderMapper;
 import ru.fooddelivery.order.repository.OrderRepository;
 import ru.fooddelivery.order.repository.OrderStatusHistoryRepository;
+import ru.fooddelivery.order.spec.OrderSpecification;
 import ru.fooddelivery.shared.dto.PageResponse;
 import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
@@ -89,10 +88,22 @@ public class OrderService {
         return PageResponse.from(orderRepository.findByCustomerId(customerId, pageable), mapper::toSummary);
     }
 
-    public PageResponse<OrderSummaryResponse> getEstablishmentOrders(Long establishmentId, SecurityUser user,
-            Pageable pageable) {
+    public PageResponse<OrderSummaryResponse> getEstablishmentOrders(
+            Long establishmentId,
+            SecurityUser user,
+            OrderFilterRequest filter,
+            Pageable pageable
+    ) {
         establishmentAccess.requireManager(user, establishmentId);
-        return PageResponse.from(orderRepository.findByEstablishmentId(establishmentId, pageable), mapper::toSummary);
+
+        Specification<Order> spec = OrderSpecification.hasEstablishmentId(establishmentId)
+                .and(OrderSpecification.hasStatus(filter.status()))
+                .and(OrderSpecification.hasMinPrice(filter.minPrice()))
+                .and(OrderSpecification.hasMaxPrice(filter.maxPrice()))
+                .and(OrderSpecification.createdAfter(filter.createdAfter()))
+                .and(OrderSpecification.createdBefore(filter.createdBefore()));
+
+        return PageResponse.from(orderRepository.findAll(spec, pageable), mapper::toSummary);
     }
 
     public OrderResponse getOne(Long orderId, SecurityUser user) {

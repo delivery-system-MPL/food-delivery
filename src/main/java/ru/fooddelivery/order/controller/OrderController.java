@@ -14,10 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import ru.fooddelivery.auth.entity.SecurityUser;
-import ru.fooddelivery.order.dto.CreateOrderRequest;
-import ru.fooddelivery.order.dto.OrderHistoryResponse;
-import ru.fooddelivery.order.dto.OrderResponse;
-import ru.fooddelivery.order.dto.OrderSummaryResponse;
+import ru.fooddelivery.order.dto.*;
 import ru.fooddelivery.order.service.OrderService;
 import ru.fooddelivery.shared.dto.PageResponse;
 
@@ -58,7 +55,13 @@ public class OrderController {
     public PageResponse<OrderSummaryResponse> getByEstablishment(
             @PathVariable("establishmentId") Long establishmentId,
             @AuthenticationPrincipal SecurityUser user,
+            @ModelAttribute OrderFilterRequest orderFilterRequest,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return orderService.getEstablishmentOrders(establishmentId, user, pageable);
+        return orderService.getEstablishmentOrders(
+                establishmentId,
+                user,
+                orderFilterRequest,
+                pageable
+        );
     }
 }
