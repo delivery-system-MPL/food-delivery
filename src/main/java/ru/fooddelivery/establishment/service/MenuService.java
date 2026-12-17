@@ -7,14 +7,19 @@ package ru.fooddelivery.establishment.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.fooddelivery.auth.entity.SecurityUser;
+import ru.fooddelivery.establishment.dto.MenuItemFilterRequest;
 import ru.fooddelivery.establishment.dto.MenuItemRequest;
 import ru.fooddelivery.establishment.dto.MenuItemResponse;
 import ru.fooddelivery.establishment.entity.MenuItem;
 import ru.fooddelivery.establishment.mapper.EstablishmentMapper;
 import ru.fooddelivery.establishment.repository.MenuItemRepository;
+import ru.fooddelivery.establishment.spec.MenuItemSpecification;
+import ru.fooddelivery.shared.dto.PageResponse;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 
 import java.util.List;
@@ -30,11 +35,20 @@ public class MenuService {
     private final EstablishmentAccess access;
     private final EstablishmentMapper mapper;
 
-    public List<MenuItemResponse> getMenu(Long establishmentId) {
+    public PageResponse<MenuItemResponse> getMenu(
+            Long establishmentId,
+            MenuItemFilterRequest filter,
+            Pageable pageable
+    ) {
         establishmentService.findActive(establishmentId);
-        return menuItemRepository.findByEstablishmentIdAndAvailableTrueOrderById(establishmentId).stream()
-                .map(mapper::toMenuItemResponse)
-                .toList();
+
+        Specification<MenuItem> spec = MenuItemSpecification.hasEstablishmentId(establishmentId)
+                .and(MenuItemSpecification.isAvailable())
+                .and(MenuItemSpecification.nameContains(filter.name()))
+                .and(MenuItemSpecification.hasMinPrice(filter.minPrice()))
+                .and(MenuItemSpecification.hasMaxPrice(filter.maxPrice()));
+
+        return PageResponse.from(menuItemRepository.findAll(spec, pageable), mapper::toMenuItemResponse);
     }
 
     @Transactional
