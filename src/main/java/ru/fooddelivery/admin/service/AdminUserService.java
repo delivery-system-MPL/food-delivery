@@ -7,15 +7,20 @@ package ru.fooddelivery.admin.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.fooddelivery.admin.dto.RolesRequest;
+import ru.fooddelivery.admin.dto.UserFilterRequest;
 import ru.fooddelivery.admin.repository.UserRoleRepository;
+import ru.fooddelivery.admin.spec.UserSpecification;
 import ru.fooddelivery.auth.dto.UserResponse;
 import ru.fooddelivery.auth.entity.User;
 import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.auth.mapper.UserMapper;
 import ru.fooddelivery.auth.repository.UserRepository;
+import ru.fooddelivery.shared.dto.PageResponse;
 import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 
@@ -29,6 +34,15 @@ public class AdminUserService {
     private final UserRepository userRepository;
     private final UserRoleRepository roleRepository;
     private final UserMapper userMapper;
+
+    public PageResponse<UserResponse> search(UserFilterRequest filter, Pageable pageable) {
+        Specification<User> spec = UserSpecification.nameContains(filter.name())
+                .and(UserSpecification.emailContains(filter.email()))
+                .and(UserSpecification.isEnabled(filter.enabled()))
+                .and(UserSpecification.hasRole(filter.role()));
+
+        return PageResponse.from(userRepository.findAll(spec, pageable), userMapper::toResponse);
+    }
 
     @Transactional
     public UserResponse setRoles(Long userId, RolesRequest request) {

@@ -52,6 +52,9 @@ public class User extends BaseEntity {
         }
     }
 
+    @Column(nullable = false)
+    private boolean enabled = true;
+
     public void addRole(UserRole role) {
         roles.add(role);
     }
