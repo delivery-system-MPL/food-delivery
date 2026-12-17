@@ -1,3 +1,9 @@
+/*
+ * Copyright 2026 The food-delivery Authors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+
 package ru.fooddelivery.establishment.spec;
 
 import org.springframework.data.jpa.domain.Specification;
