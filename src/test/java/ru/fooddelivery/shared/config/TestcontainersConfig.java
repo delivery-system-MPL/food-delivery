@@ -13,12 +13,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
 
-    private static final String DEFAULT_POSTGRES_IMAGE = "postgres:18-trixie";
+    private static final String DEFAULT_POSTGRES_IMAGE = "postgres:16";
 
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(
-                System.getenv().getOrDefault("POSTGRES_IMAGE", DEFAULT_POSTGRES_IMAGE));
+                System.getenv().getOrDefault("TESTCONTAINERS_POSTGRES_IMAGE", DEFAULT_POSTGRES_IMAGE));
     }
 }
