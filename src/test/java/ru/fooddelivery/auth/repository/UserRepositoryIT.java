@@ -16,8 +16,8 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import lombok.RequiredArgsConstructor;
+import ru.fooddelivery.admin.repository.UserRoleRepository;
 import ru.fooddelivery.auth.entity.User;
-import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.shared.test.BaseJpaTest;
 
 @RequiredArgsConstructor
@@ -25,6 +25,7 @@ class UserRepositoryIT extends BaseJpaTest {
 
     private final TestEntityManager entityManager;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
 
     private static User user(String email) {
         var user = new User();
@@ -70,9 +71,7 @@ class UserRepositoryIT extends BaseJpaTest {
 
     @Test
     void shouldPopulateRoles_whenJoinTableIsPersisted() {
-        var role = new UserRole();
-        role.setName("CUSTOMER");
-        entityManager.persist(role);
+        var role = userRoleRepository.findByName("CUSTOMER").orElseThrow();
 
         var user = user("roles@example.com");
         user.addRole(role);
