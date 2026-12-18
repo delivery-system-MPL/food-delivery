@@ -28,6 +28,8 @@ import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 import ru.fooddelivery.shared.security.Roles;
 import ru.fooddelivery.shared.service.AddressService;
 
+import java.util.Locale;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -43,9 +45,10 @@ public class EstablishmentService {
     private final EstablishmentMapper mapper;
 
     public PageResponse<EstablishmentResponse> getAll(String type, Pageable pageable) {
-        Page<Establishment> page = type == null
+        Page<Establishment> page = type == null || type.isBlank()
                 ? establishmentRepository.findByActiveTrue(pageable)
-                : establishmentRepository.findByActiveTrueAndTypeName(type, pageable);
+                : establishmentRepository.findByActiveTrueAndTypeName(
+                        type.strip().toUpperCase(Locale.ROOT), pageable);
         return PageResponse.from(page, mapper::toResponse);
     }
 

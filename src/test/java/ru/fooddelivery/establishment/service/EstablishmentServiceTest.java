@@ -14,6 +14,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import ru.fooddelivery.admin.repository.UserRoleRepository;
 import ru.fooddelivery.auth.entity.User;
@@ -96,5 +99,28 @@ class EstablishmentServiceTest {
         verify(establishmentRepository, never()).addAdmin(anyLong(), anyLong());
         verify(userRoleRepository, never()).findByName(anyString());
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldUseUnfilteredFinder_whenTypeIsBlank() {
+        var pageable = PageRequest.of(0, 20);
+        when(establishmentRepository.findByActiveTrue(pageable)).thenReturn(new PageImpl<>(List.of()));
+
+        establishmentService.getAll("   ", pageable);
+
+        verify(establishmentRepository).findByActiveTrue(pageable);
+        verify(establishmentRepository, never()).findByActiveTrueAndTypeName(anyString(), any());
+    }
+
+    @Test
+    void shouldUppercaseType_whenFilteringByType() {
+        var pageable = PageRequest.of(0, 20);
+        when(establishmentRepository.findByActiveTrueAndTypeName("CAFE", pageable))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        establishmentService.getAll(" cafe ", pageable);
+
+        verify(establishmentRepository).findByActiveTrueAndTypeName("CAFE", pageable);
+        verify(establishmentRepository, never()).findByActiveTrue(any());
     }
 }
