@@ -25,6 +25,9 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     @EntityGraph(attributePaths = "establishment")
     Page<Order> findByEstablishmentId(Long establishmentId, Pageable pageable);
 
+    @EntityGraph(attributePaths = { "items", "items.menuItem", "address" })
+    Optional<Order> findWithDetailsById(Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findWithLockById(Long id);
 

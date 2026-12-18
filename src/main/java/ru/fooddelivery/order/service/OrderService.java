@@ -34,6 +34,8 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -42,6 +44,7 @@ import java.util.Map;
 public class OrderService {
 
     private static final BigDecimal MAX_TOTAL = new BigDecimal("99999999.99");
+    private static final int MAX_LINE_QUANTITY = 50;
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository historyRepository;
@@ -64,14 +67,23 @@ public class OrderService {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         request.items().forEach(item -> quantities.merge(item.menuItemId(), item.quantity(), Integer::sum));
 
+        Map<Long, MenuItem> menuItems = menuItemRepository.findAllById(quantities.keySet()).stream()
+                .collect(Collectors.toMap(MenuItem::getId, Function.identity()));
+
         BigDecimal total = BigDecimal.ZERO;
         for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
-            MenuItem menuItem = menuItemRepository.findById(entry.getKey())
-                    .filter(MenuItem::isAvailable)
-                    .filter(item -> item.getEstablishment().getId().equals(request.establishmentId()))
-                    .orElseThrow(() -> new InvalidRequestException("Menu item is not available: " + entry.getKey()));
-            order.addItem(menuItem, entry.getValue());
-            total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(entry.getValue())));
+            Long menuItemId = entry.getKey();
+            int quantity = entry.getValue();
+            if (quantity > MAX_LINE_QUANTITY) {
+                throw new InvalidRequestException("Menu item quantity exceeds the limit: " + menuItemId);
+            }
+            MenuItem menuItem = menuItems.get(menuItemId);
+            if (menuItem == null || !menuItem.isAvailable()
+                    || !menuItem.getEstablishment().getId().equals(request.establishmentId())) {
+                throw new InvalidRequestException("Menu item is not available: " + menuItemId);
+            }
+            order.addItem(menuItem, quantity);
+            total = total.add(menuItem.getPrice().multiply(BigDecimal.valueOf(quantity)));
         }
         if (total.compareTo(MAX_TOTAL) > 0) {
             throw new InvalidRequestException("Order total is too large");
@@ -118,7 +130,7 @@ public class OrderService {
     }
 
     private Order findVisible(Long orderId, SecurityUser user) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findWithDetailsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
         orderAccess.requireView(user, order);
         return order;

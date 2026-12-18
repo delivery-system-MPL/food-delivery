@@ -16,6 +16,7 @@ import ru.fooddelivery.order.dto.OrderSummaryResponse;
 import ru.fooddelivery.order.mapper.OrderMapper;
 import ru.fooddelivery.order.repository.OrderRepository;
 import ru.fooddelivery.shared.dto.PageResponse;
+import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 import ru.fooddelivery.shared.exception.StateConflictException;
 
 @Slf4j
@@ -42,6 +43,7 @@ public class CourierService {
             throw new StateConflictException("Order is not available: " + orderId);
         }
         log.info("Courier id={} accepted order id={}", courierId, orderId);
-        return mapper.toResponse(orderRepository.findById(orderId).orElseThrow());
+        return mapper.toResponse(orderRepository.findWithDetailsById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId)));
     }
 }
