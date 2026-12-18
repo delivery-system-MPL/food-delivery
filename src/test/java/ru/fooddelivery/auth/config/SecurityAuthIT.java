@@ -23,7 +23,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -43,8 +42,6 @@ class SecurityAuthIT {
     private final MockMvc mockMvc;
 
     private final ObjectMapper objectMapper;
-
-    private final JdbcTemplate jdbcTemplate;
 
     private void register(String email) throws Exception {
         mockMvc.perform(post("/auth/register")
@@ -112,14 +109,8 @@ class SecurityAuthIT {
 
     @Test
     void shouldAuthorizeSession_whenLoggingInWithValidCredentials() throws Exception {
-        jdbcTemplate.update("INSERT INTO roles (name) VALUES ('CUSTOMER') ON CONFLICT (name) DO NOTHING");
         var email = "login." + UUID.randomUUID() + "@example.com";
         register(email);
-        jdbcTemplate.update("""
-                INSERT INTO user_roles (user_id, role_id)
-                SELECT u.id, r.id FROM users u CROSS JOIN roles r
-                WHERE u.email = ? AND r.name = 'CUSTOMER'
-                """, email);
 
         var loginResult = mockMvc.perform(post("/auth/login")
                 .with(csrf())
