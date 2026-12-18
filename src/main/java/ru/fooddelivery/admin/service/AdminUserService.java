@@ -23,6 +23,8 @@ import ru.fooddelivery.auth.repository.UserRepository;
 import ru.fooddelivery.shared.dto.PageResponse;
 import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
+import ru.fooddelivery.shared.exception.StateConflictException;
+import ru.fooddelivery.shared.security.Roles;
 
 import java.util.Set;
 
@@ -51,6 +53,12 @@ public class AdminUserService {
         Set<UserRole> roles = roleRepository.findByNameIn(request.roles());
         if (roles.size() != request.roles().size()) {
             throw new InvalidRequestException("Unknown role in " + request.roles());
+        }
+        boolean holdsAdmin = user.getRoles().stream().anyMatch(role -> Roles.ADMIN.equals(role.getName()));
+        boolean willHoldAdmin = roles.stream().anyMatch(role -> Roles.ADMIN.equals(role.getName()));
+        long adminHolders = userRepository.countByRoleName(Roles.ADMIN) - (holdsAdmin ? 1 : 0) + (willHoldAdmin ? 1 : 0);
+        if (adminHolders < 1) {
+            throw new StateConflictException("Cannot remove the last ADMIN role");
         }
         user.setRoles(roles);
         log.info("Changed roles userId={} roles={}", userId, request.roles());

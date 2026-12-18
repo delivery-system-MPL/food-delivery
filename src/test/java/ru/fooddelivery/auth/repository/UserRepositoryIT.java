@@ -83,4 +83,16 @@ class UserRepositoryIT extends BaseJpaTest {
         assertEquals(1, refetched.getRoles().size());
         assertEquals("CUSTOMER", refetched.getRoles().iterator().next().getName());
     }
+
+    @Test
+    void shouldCountRoleHolders_whenCountingByRoleName() {
+        var adminRole = userRoleRepository.findByName("ADMIN").orElseThrow();
+
+        var adminUser = user("admin-holder@example.com");
+        adminUser.addRole(adminRole);
+        userRepository.saveAndFlush(adminUser);
+
+        assertEquals(1, userRepository.countByRoleName("ADMIN"));
+        assertEquals(0, userRepository.countByRoleName("COURIER"));
+    }
 }
