@@ -1,0 +1,13 @@
+# Copyright 2026 The food-delivery Authors
+# SPDX-License-Identifier: Apache-2.0
+
+.git
+.github
+.gradle
+build
+bin
+.kilo
+.vscode
+.env
+src/test
+*.md
