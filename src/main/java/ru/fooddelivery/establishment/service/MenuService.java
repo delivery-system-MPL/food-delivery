@@ -78,7 +78,6 @@ public class MenuService {
 
     private MenuItem findManaged(Long itemId, SecurityUser user) {
         MenuItem item = menuItemRepository.findById(itemId)
-                .filter(MenuItem::isAvailable)
                 .orElseThrow(() -> new ResourceNotFoundException("Menu item not found: " + itemId));
         access.requireManager(user, item.getEstablishment().getId());
         return item;
@@ -89,5 +88,8 @@ public class MenuService {
         item.setDescription(request.description());
         item.setPrice(request.price());
         item.setImageUrl(request.imageUrl());
+        if (request.available() != null) {
+            item.setAvailable(request.available());
+        }
     }
 }

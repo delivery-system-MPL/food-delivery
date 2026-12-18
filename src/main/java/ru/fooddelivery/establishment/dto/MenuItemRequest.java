@@ -17,5 +17,6 @@ public record MenuItemRequest(
         @NotBlank @Size(max = 150) String name,
         String description,
         @NotNull @DecimalMin("0.00") @Digits(integer = 5, fraction = 2) BigDecimal price,
-        @Size(max = 500) String imageUrl) {
+        @Size(max = 500) String imageUrl,
+        Boolean available) {
 }
