@@ -27,6 +27,7 @@ import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.auth.mapper.UserMapper;
 import ru.fooddelivery.auth.mapper.UserMapperImpl;
 import ru.fooddelivery.auth.repository.UserRepository;
+import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.StateConflictException;
 
 @ExtendWith(MockitoExtension.class)
@@ -86,6 +87,19 @@ class AdminUserServiceTest {
                 () -> adminUserService.setRoles(1L, new RolesRequest(Set.of("COURIER"))));
 
         assertEquals(2, user.getRoles().size());
+    }
+
+    @Test
+    void shouldThrowInvalidRequest_whenRoleIsUnknown() {
+        var user = userWithRoles("CUSTOMER");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(roleRepository.findByNameIn(Set.of("CUSTOMER", "WIZARD"))).thenReturn(Set.of(role("CUSTOMER")));
+
+        assertThrows(InvalidRequestException.class,
+                () -> adminUserService.setRoles(1L, new RolesRequest(Set.of("CUSTOMER", "WIZARD"))));
+
+        assertEquals(1, user.getRoles().size());
+        assertEquals("CUSTOMER", user.getRoles().iterator().next().getName());
     }
 
     @Test

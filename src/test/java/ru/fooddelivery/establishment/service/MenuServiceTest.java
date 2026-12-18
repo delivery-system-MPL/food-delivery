@@ -6,8 +6,10 @@
 package ru.fooddelivery.establishment.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +33,8 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 
+import org.springframework.security.access.AccessDeniedException;
+
 import ru.fooddelivery.auth.entity.SecurityUser;
 import ru.fooddelivery.establishment.dto.MenuItemFilterRequest;
 import ru.fooddelivery.establishment.dto.MenuItemRequest;
@@ -38,6 +42,7 @@ import ru.fooddelivery.establishment.entity.Establishment;
 import ru.fooddelivery.establishment.entity.MenuItem;
 import ru.fooddelivery.establishment.mapper.EstablishmentMapper;
 import ru.fooddelivery.establishment.repository.MenuItemRepository;
+import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class MenuServiceTest {
@@ -75,6 +80,24 @@ class MenuServiceTest {
 
     private static MenuItemRequest request(Boolean available) {
         return new MenuItemRequest("Pizza", null, new BigDecimal("100.00"), null, available);
+    }
+
+    @Test
+    void shouldThrowAccessDenied_whenNonManagerCreates() {
+        var user = manager();
+        doThrow(new AccessDeniedException("Not a manager of this establishment"))
+                .when(access).requireManager(user, 10L);
+
+        assertThatThrownBy(() -> menuService.create(10L, request(true), user))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void shouldThrowNotFound_whenUpdateTargetsMissingItem() {
+        when(menuItemRepository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> menuService.update(404L, request(true), manager()))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

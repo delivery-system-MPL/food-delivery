@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,15 +25,20 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
 
 import ru.fooddelivery.admin.repository.UserRoleRepository;
+import ru.fooddelivery.auth.entity.SecurityUser;
 import ru.fooddelivery.auth.entity.User;
 import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.auth.repository.UserRepository;
+import ru.fooddelivery.establishment.dto.EstablishmentRequest;
 import ru.fooddelivery.establishment.entity.Establishment;
 import ru.fooddelivery.establishment.mapper.EstablishmentMapper;
 import ru.fooddelivery.establishment.repository.EstablishmentRepository;
 import ru.fooddelivery.establishment.repository.EstablishmentTypeRepository;
+import ru.fooddelivery.shared.dto.AddressDto;
+import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 import ru.fooddelivery.shared.service.AddressService;
 
@@ -99,6 +105,41 @@ class EstablishmentServiceTest {
         verify(establishmentRepository, never()).addAdmin(anyLong(), anyLong());
         verify(userRoleRepository, never()).findByName(anyString());
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowInvalidRequest_whenTypeIsUnknown() {
+        when(typeRepository.findByName("UNKNOWN")).thenReturn(Optional.empty());
+        var request = new EstablishmentRequest("UNKNOWN", "Burger House", null,
+                new AddressDto("Springfield", "Main St", "1"), "+1-555-0100");
+
+        assertThrows(InvalidRequestException.class, () -> establishmentService.create(request));
+
+        verify(establishmentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowAccessDenied_whenNonManagerUpdates() {
+        var user = new SecurityUser(7L, "user@example.com", "User", null, null, List.of());
+        doThrow(new AccessDeniedException("Not a manager of this establishment"))
+                .when(access).requireManager(user, 1L);
+        var request = new EstablishmentRequest("CAFE", "Burger House", null,
+                new AddressDto("Springfield", "Main St", "1"), "+1-555-0100");
+
+        assertThrows(AccessDeniedException.class, () -> establishmentService.update(1L, request, user));
+
+        verify(establishmentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowNotFound_whenGetOneIsMissingOrInactive() {
+        when(establishmentRepository.findWithDetailsById(404L)).thenReturn(Optional.empty());
+        assertThrows(ResourceNotFoundException.class, () -> establishmentService.getOne(404L));
+
+        var inactive = new Establishment();
+        inactive.setActive(false);
+        when(establishmentRepository.findWithDetailsById(7L)).thenReturn(Optional.of(inactive));
+        assertThrows(ResourceNotFoundException.class, () -> establishmentService.getOne(7L));
     }
 
     @Test

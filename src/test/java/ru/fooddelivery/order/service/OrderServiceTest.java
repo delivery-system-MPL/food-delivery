@@ -41,6 +41,7 @@ import ru.fooddelivery.order.repository.OrderStatusHistoryRepository;
 import ru.fooddelivery.shared.dto.AddressDto;
 import ru.fooddelivery.shared.entity.Address;
 import ru.fooddelivery.shared.exception.InvalidRequestException;
+import ru.fooddelivery.shared.exception.ResourceNotFoundException;
 import ru.fooddelivery.shared.service.AddressService;
 
 @ExtendWith(MockitoExtension.class)
@@ -77,12 +78,16 @@ class OrderServiceTest {
     private OrderService orderService;
 
     private static MenuItem menuItem(long id, long establishmentId, boolean available) {
+        return menuItem(id, establishmentId, available, "100.00");
+    }
+
+    private static MenuItem menuItem(long id, long establishmentId, boolean available, String price) {
         var menuItem = new MenuItem();
         menuItem.setId(id);
         var establishment = new Establishment();
         establishment.setId(establishmentId);
         menuItem.setEstablishment(establishment);
-        menuItem.setPrice(new BigDecimal("100.00"));
+        menuItem.setPrice(new BigDecimal(price));
         menuItem.setAvailable(available);
         return menuItem;
     }
@@ -170,6 +175,27 @@ class OrderServiceTest {
                 .isInstanceOf(InvalidRequestException.class);
 
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldReject_whenOrderTotalExceedsMaximum() {
+        stubOrderCreation();
+        when(menuItemRepository.findAllById(any()))
+                .thenReturn(List.of(menuItem(1L, 1L, true, "2000000.00")));
+
+        assertThatThrownBy(() -> orderService.create(10L, request(new OrderItemRequest(1L, 50))))
+                .isInstanceOf(InvalidRequestException.class);
+
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowNotFound_whenGetOneIsMissing() {
+        var user = new SecurityUser(10L, "customer@example.com", "Customer", null, null, List.of());
+        when(orderRepository.findWithDetailsById(404L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> orderService.getOne(404L, user))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
