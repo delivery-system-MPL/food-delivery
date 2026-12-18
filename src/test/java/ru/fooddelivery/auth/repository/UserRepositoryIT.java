@@ -16,8 +16,8 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import lombok.RequiredArgsConstructor;
+import ru.fooddelivery.admin.repository.UserRoleRepository;
 import ru.fooddelivery.auth.entity.User;
-import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.shared.test.BaseJpaTest;
 
 @RequiredArgsConstructor
@@ -25,6 +25,7 @@ class UserRepositoryIT extends BaseJpaTest {
 
     private final TestEntityManager entityManager;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
 
     private static User user(String email) {
         var user = new User();
@@ -70,9 +71,7 @@ class UserRepositoryIT extends BaseJpaTest {
 
     @Test
     void shouldPopulateRoles_whenJoinTableIsPersisted() {
-        var role = new UserRole();
-        role.setName("CUSTOMER");
-        entityManager.persist(role);
+        var role = userRoleRepository.findByName("CUSTOMER").orElseThrow();
 
         var user = user("roles@example.com");
         user.addRole(role);
@@ -83,5 +82,32 @@ class UserRepositoryIT extends BaseJpaTest {
 
         assertEquals(1, refetched.getRoles().size());
         assertEquals("CUSTOMER", refetched.getRoles().iterator().next().getName());
+    }
+
+    @Test
+    void shouldFetchRolesEagerly_whenFindWithRolesById() {
+        var role = userRoleRepository.findByName("CUSTOMER").orElseThrow();
+
+        var user = user("eager-roles@example.com");
+        user.addRole(role);
+        var saved = userRepository.saveAndFlush(user);
+        entityManager.clear();
+
+        var found = userRepository.findWithRolesById(saved.getId()).orElseThrow();
+
+        assertEquals(1, found.getRoles().size());
+        assertEquals("CUSTOMER", found.getRoles().iterator().next().getName());
+    }
+
+    @Test
+    void shouldCountRoleHolders_whenCountingByRoleName() {
+        var adminRole = userRoleRepository.findByName("ADMIN").orElseThrow();
+
+        var adminUser = user("admin-holder@example.com");
+        adminUser.addRole(adminRole);
+        userRepository.saveAndFlush(adminUser);
+
+        assertEquals(1, userRepository.countByRoleName("ADMIN"));
+        assertEquals(0, userRepository.countByRoleName("COURIER"));
     }
 }
