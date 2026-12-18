@@ -11,7 +11,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.fooddelivery.admin.repository.UserRoleRepository;
 import ru.fooddelivery.auth.entity.SecurityUser;
+import ru.fooddelivery.auth.entity.User;
+import ru.fooddelivery.auth.entity.UserRole;
 import ru.fooddelivery.auth.repository.UserRepository;
 import ru.fooddelivery.establishment.dto.EstablishmentRequest;
 import ru.fooddelivery.establishment.dto.EstablishmentResponse;
@@ -22,6 +25,7 @@ import ru.fooddelivery.establishment.repository.EstablishmentTypeRepository;
 import ru.fooddelivery.shared.dto.PageResponse;
 import ru.fooddelivery.shared.exception.InvalidRequestException;
 import ru.fooddelivery.shared.exception.ResourceNotFoundException;
+import ru.fooddelivery.shared.security.Roles;
 import ru.fooddelivery.shared.service.AddressService;
 
 @Slf4j
@@ -33,6 +37,7 @@ public class EstablishmentService {
     private final EstablishmentRepository establishmentRepository;
     private final EstablishmentTypeRepository typeRepository;
     private final UserRepository userRepository;
+    private final UserRoleRepository userRoleRepository;
     private final AddressService addressService;
     private final EstablishmentAccess access;
     private final EstablishmentMapper mapper;
@@ -75,10 +80,13 @@ public class EstablishmentService {
     @Transactional
     public void addAdmin(Long establishmentId, Long userId) {
         findActive(establishmentId);
-        if (!userRepository.existsById(userId)) {
-            throw new ResourceNotFoundException("User not found: " + userId);
-        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
         establishmentRepository.addAdmin(establishmentId, userId);
+        UserRole role = userRoleRepository.findByName(Roles.ESTABLISHMENT_ADMIN)
+                .orElseThrow(() -> new IllegalStateException("ESTABLISHMENT_ADMIN role is not seeded"));
+        user.addRole(role);
+        userRepository.save(user);
         log.info("Added admin userId={} establishmentId={}", userId, establishmentId);
     }
 
