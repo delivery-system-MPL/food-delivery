@@ -8,6 +8,7 @@ package ru.fooddelivery.establishment.spec;
 
 import org.springframework.data.jpa.domain.Specification;
 import ru.fooddelivery.establishment.entity.MenuItem;
+import ru.fooddelivery.shared.spec.Specifications;
 
 import java.math.BigDecimal;
 
@@ -23,8 +24,7 @@ public class MenuItemSpecification {
     }
 
     public static Specification<MenuItem> nameContains(String name) {
-        return (root, query, cb) -> name == null || name.isBlank() ? null
-                : cb.like(cb.lower(root.get("name")), "%" + name.toLowerCase() + "%");
+        return Specifications.containsIgnoreCase("name", name);
     }
 
     public static Specification<MenuItem> hasMinPrice(BigDecimal minPrice) {
