@@ -14,10 +14,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import ru.fooddelivery.establishment.entity.Establishment;
 
+import java.util.Optional;
+
 public interface EstablishmentRepository extends JpaRepository<Establishment, Long> {
 
     @EntityGraph(attributePaths = { "type", "address" })
     Page<Establishment> findByActiveTrue(Pageable pageable);
+
+    @EntityGraph(attributePaths = { "type", "address" })
+    Optional<Establishment> findWithDetailsById(Long id);
 
     @EntityGraph(attributePaths = { "type", "address" })
     Page<Establishment> findByActiveTrueAndTypeName(String typeName, Pageable pageable);

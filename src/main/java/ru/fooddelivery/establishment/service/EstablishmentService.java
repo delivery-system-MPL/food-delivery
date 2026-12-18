@@ -53,7 +53,10 @@ public class EstablishmentService {
     }
 
     public EstablishmentResponse getOne(Long id) {
-        return mapper.toResponse(findActive(id));
+        Establishment establishment = establishmentRepository.findWithDetailsById(id)
+                .filter(Establishment::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Establishment not found: " + id));
+        return mapper.toResponse(establishment);
     }
 
     @Transactional
