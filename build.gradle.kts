@@ -31,6 +31,7 @@ repositories {
 }
 
 dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-security")
@@ -52,6 +53,10 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     add("mockitoAgent", "org.mockito:mockito-core") { isTransitive = false }
+}
+
+tasks.named("jar") {
+    enabled = false
 }
 
 tasks.named<JavaCompile>("compileJava") {
