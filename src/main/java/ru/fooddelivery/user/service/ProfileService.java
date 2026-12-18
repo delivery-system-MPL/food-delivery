@@ -39,7 +39,7 @@ public class ProfileService {
     }
 
     private User find(Long userId) {
-        return userRepository.findById(userId)
+        return userRepository.findWithRolesById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
     }
 }

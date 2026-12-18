@@ -7,6 +7,7 @@ package ru.fooddelivery.auth.repository;
 
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -17,6 +18,9 @@ import ru.fooddelivery.auth.entity.User;
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
     Optional<User> findByEmail(String email);
+
+    @EntityGraph("roles")
+    Optional<User> findWithRolesById(Long id);
 
     boolean existsByEmail(String email);
 

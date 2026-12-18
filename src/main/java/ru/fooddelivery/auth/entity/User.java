@@ -16,6 +16,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.NamedAttributeNode;
+import jakarta.persistence.NamedEntityGraph;
 import jakarta.validation.constraints.Email;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,6 +26,7 @@ import ru.fooddelivery.shared.entity.BaseEntity;
 @Setter
 @Getter
 @Entity(name = "users")
+@NamedEntityGraph(name = "roles", attributeNodes = @NamedAttributeNode("roles"))
 public class User extends BaseEntity {
 
     @Email

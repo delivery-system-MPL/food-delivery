@@ -85,6 +85,21 @@ class UserRepositoryIT extends BaseJpaTest {
     }
 
     @Test
+    void shouldFetchRolesEagerly_whenFindWithRolesById() {
+        var role = userRoleRepository.findByName("CUSTOMER").orElseThrow();
+
+        var user = user("eager-roles@example.com");
+        user.addRole(role);
+        var saved = userRepository.saveAndFlush(user);
+        entityManager.clear();
+
+        var found = userRepository.findWithRolesById(saved.getId()).orElseThrow();
+
+        assertEquals(1, found.getRoles().size());
+        assertEquals("CUSTOMER", found.getRoles().iterator().next().getName());
+    }
+
+    @Test
     void shouldCountRoleHolders_whenCountingByRoleName() {
         var adminRole = userRoleRepository.findByName("ADMIN").orElseThrow();
 
