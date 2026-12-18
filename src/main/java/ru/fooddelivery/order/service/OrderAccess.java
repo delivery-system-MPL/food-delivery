@@ -19,8 +19,8 @@ public class OrderAccess {
     private final EstablishmentAccess establishmentAccess;
 
     public void requireView(SecurityUser user, Order order) {
-        boolean customer = order.getCustomer().getId().equals(user.getId());
-        boolean courier = order.getCourier() != null && order.getCourier().getId().equals(user.getId());
+        boolean customer = order.isCustomerOf(user.getId());
+        boolean courier = order.isAssignedCourier(user.getId());
         if (!customer && !courier && !establishmentAccess.manages(user, order.getEstablishment().getId())) {
             throw new AccessDeniedException("No access to this order");
         }

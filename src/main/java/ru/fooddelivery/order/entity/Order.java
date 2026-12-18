@@ -50,4 +50,12 @@ public class Order extends BaseEntity {
     public void addItem(MenuItem menuItem, int quantity) {
         items.add(new OrderItem(this, menuItem, quantity, menuItem.getPrice()));
     }
+
+    public boolean isCustomerOf(Long userId) {
+        return customer.getId().equals(userId);
+    }
+
+    public boolean isAssignedCourier(Long userId) {
+        return courier != null && courier.getId().equals(userId);
+    }
 }

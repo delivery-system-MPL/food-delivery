@@ -55,10 +55,9 @@ public class OrderStatusService {
         Long establishmentId = order.getEstablishment().getId();
         boolean allowed = switch (next) {
             case CONFIRMED, PREPARING, READY_FOR_PICKUP -> establishmentAccess.manages(user, establishmentId);
-            case ON_THE_WAY, DELIVERED ->
-                order.getCourier() != null && order.getCourier().getId().equals(user.getId());
+            case ON_THE_WAY, DELIVERED -> order.isAssignedCourier(user.getId());
             case CANCELLED ->
-                order.getStatus() == OrderStatus.CREATED && order.getCustomer().getId().equals(user.getId())
+                order.getStatus() == OrderStatus.CREATED && order.isCustomerOf(user.getId())
                         || establishmentAccess.manages(user, establishmentId);
             case CREATED -> false;
         };
